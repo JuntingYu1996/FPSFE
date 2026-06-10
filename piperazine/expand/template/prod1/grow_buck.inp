@@ -1,0 +1,375 @@
+@SET project GROW
+@SET cav CAV
+
+&GLOBAL
+  PROJECT ${project}
+  RUN_TYPE MD
+  PRINT_LEVEL LOW
+&END GLOBAL
+
+&MULTIPLE_FORCE_EVALS
+  FORCE_EVAL_ORDER 2 3 4
+  MULTIPLE_SUBSYS
+&END MULTIPLE_FORCE_EVALS
+
+!Mixing energy
+&FORCE_EVAL
+  METHOD MIXED
+  &MIXED
+    MIXING_TYPE GENMIX
+    &GENERIC
+      MIXING_FUNCTION M+W+B
+      VARIABLES M W B
+    &END GENERIC
+  &END MIXED
+  &SUBSYS
+    &CELL
+      @INCLUDE './cell'
+    &END CELL
+    &COORD
+      @INCLUDE './coord'
+    &END COORD
+    &VELOCITY
+      @INCLUDE './vel'
+    &END VELOCITY
+
+    &KIND CM
+      ELEMENT C
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+    &KIND NM
+      ELEMENT N
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+    &KIND HM
+      ELEMENT H
+      MASS 2.0136
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+    &KIND O
+      ELEMENT O
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+    &KIND H
+      ELEMENT H
+      MASS 2.0136
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+  &END SUBSYS
+&END FORCE_EVAL
+
+! molecule
+&FORCE_EVAL
+  METHOD Quickstep              ! Electronic structure method (DFT,...)
+  STRESS_TENSOR ANALYTICAL
+  &DFT
+    BASIS_SET_FILE_NAME  GTH_BASIS_SETS
+    POTENTIAL_FILE_NAME  POTENTIAL
+    RESTART_FILE_NAME Em.wfn
+
+    &QS
+      EPS_DEFAULT 1.0E-12
+    &END QS
+
+    &SCF                        ! Parameters controlling the convergence of the scf. This section should not be changed. 
+      SCF_GUESS RESTART
+      EPS_SCF 1.0E-6
+      MAX_SCF 50
+      NOTCONV_STOPALL
+      &OT
+        ALGORITHM IRAC
+        MINIMIZER DIIS
+        PRECONDITIONER FULL_ALL
+        STEPSIZE 0.15
+        ENERGY_GAP 0.001
+      &END OT
+      &OUTER_SCF ! repeat the inner SCF cycle 10 times
+        MAX_SCF 2
+        EPS_SCF 1.0E-6 ! must match the above
+      &END
+      &PRINT
+        &RESTART LOW
+          LOG_PRINT_KEY T
+          ADD_LAST NUMERIC
+          FILENAME =Em.wfn
+          BACKUP_COPIES 0
+        &END RESTART
+      &END PRINT
+    &END SCF
+
+    @INCLUDE './xc_revPBE'
+
+  &END DFT
+
+  &SUBSYS
+    &CELL
+      @INCLUDE './cell'
+    &END CELL
+    &COORD
+      @INCLUDE './coord'
+    &END COORD
+    &VELOCITY
+      @INCLUDE './vel'
+    &END VELOCITY
+
+    &KIND CM
+      ELEMENT C
+      BASIS_SET TZV2P-GTH
+      POTENTIAL GTH-PBE
+    &END KIND
+    &KIND NM
+      ELEMENT N
+      BASIS_SET TZV2P-GTH
+      POTENTIAL GTH-PBE
+    &END KIND
+    &KIND HM
+      ELEMENT H
+      MASS 2.0136
+      BASIS_SET TZV2P-GTH
+      POTENTIAL GTH-PBE
+    &END KIND
+    &KIND O
+      ELEMENT O
+      GHOST
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+    &KIND H
+      ELEMENT H
+      MASS 2.0136
+      GHOST
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+  &END SUBSYS
+&END FORCE_EVAL
+
+! water
+&FORCE_EVAL
+  METHOD Quickstep              ! Electronic structure method (DFT,...)
+  &DFT
+    BASIS_SET_FILE_NAME  GTH_BASIS_SETS
+    POTENTIAL_FILE_NAME  POTENTIAL
+    RESTART_FILE_NAME Ew.wfn
+
+    &QS
+      EPS_DEFAULT 1.0E-12
+    &END QS
+
+    &SCF                        ! Parameters controlling the convergence of the scf. This section should not be changed. 
+      SCF_GUESS RESTART
+      EPS_SCF 1.0E-6
+      MAX_SCF 50
+      NOTCONV_STOPALL
+      &OT
+        ALGORITHM IRAC
+        MINIMIZER DIIS
+        PRECONDITIONER FULL_ALL
+        STEPSIZE 0.15
+        ENERGY_GAP 0.001
+      &END OT
+      &OUTER_SCF ! repeat the inner SCF cycle 10 times
+        MAX_SCF 2
+        EPS_SCF 1.0E-6 ! must match the above
+      &END
+      &PRINT
+        &RESTART LOW
+          LOG_PRINT_KEY T
+          ADD_LAST NUMERIC
+          FILENAME =Ew.wfn
+          BACKUP_COPIES 0
+        &END RESTART
+      &END PRINT
+    &END SCF
+
+    @INCLUDE './xc_revPBE'
+
+  &END DFT
+
+  &SUBSYS
+    &CELL
+      @INCLUDE './cell'
+    &END CELL
+    &COORD
+      @INCLUDE './coord'
+    &END COORD
+    &VELOCITY
+      @INCLUDE './vel'
+    &END VELOCITY
+
+    &KIND CM
+      ELEMENT C
+      GHOST
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+    &KIND NM
+      ELEMENT N
+      GHOST
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+    &KIND HM
+      ELEMENT H
+      GHOST
+      MASS 2.0136
+      BASIS_SET NONE
+      POTENTIAL NONE
+    &END KIND
+    &KIND O
+      ELEMENT O
+      BASIS_SET TZV2P-GTH
+      POTENTIAL GTH-PBE
+    &END KIND
+    &KIND H
+      ELEMENT H
+      MASS 2.0136
+      BASIS_SET TZV2P-GTH
+      POTENTIAL GTH-PBE
+    &END KIND
+  &END SUBSYS
+&END FORCE_EVAL
+
+! Bubble
+&FORCE_EVAL
+  METHOD FIST
+  &MM
+   &FORCEFIELD
+     IGNORE_MISSING_CRITICAL_PARAMS
+     &NONBONDED
+       &WILLIAMS
+          atoms CM O
+          A [kcalmol] ${cav}
+          B 5.0
+          C 0.0
+          RCUT  6.0
+       &END WILLIAMS
+       &WILLIAMS
+          atoms CM H
+          A [kcalmol] ${cav}
+          B 5.0
+          C 0.0
+          RCUT  6.0
+       &END WILLIAMS
+       &WILLIAMS
+          atoms NM O
+          A [kcalmol] ${cav}
+          B 5.0
+          C 0.0
+          RCUT  6.0
+       &END WILLIAMS
+       &WILLIAMS
+          atoms NM H
+          A [kcalmol] ${cav}
+          B 5.0
+          C 0.0
+          RCUT  6.0
+       &END WILLIAMS
+       &WILLIAMS
+          atoms HM O
+          A [kcalmol] ${cav}
+          B 5.0
+          C 0.0
+          RCUT  6.0
+       &END WILLIAMS
+       &WILLIAMS
+          atoms HM H
+          A [kcalmol] ${cav}
+          B 5.0
+          C 0.0
+          RCUT  6.0
+       &END WILLIAMS
+     &END NONBONDED
+     &SPLINE
+       R0_NB  0.1
+     &END SPLINE
+   &END FORCEFIELD
+   &POISSON
+     PERIODIC none
+     &EWALD
+       EWALD_TYPE none
+     &END EWALD
+   &END POISSON
+  &END
+  &SUBSYS
+    &CELL
+      @INCLUDE './cell'
+    &END CELL
+    &COORD
+      @INCLUDE './coord'
+    &END COORD
+    &VELOCITY
+      @INCLUDE './vel'
+    &END VELOCITY
+    &KIND CM
+      ELEMENT C
+    &END KIND
+    &KIND NM
+      ELEMENT N
+    &END KIND
+    &KIND HM
+      ELEMENT H
+      MASS 2.0136
+    &END KIND
+    &KIND O
+      ELEMENT O
+    &END KIND
+    &KIND H
+      ELEMENT H
+      MASS 2.0136
+    &END KIND
+  &END SUBSYS
+&END
+
+&MOTION
+  &MD
+    ENSEMBLE NVT
+    STEPS 10000
+    TIMESTEP 0.5
+    TEMPERATURE 330
+    &THERMOSTAT
+      TYPE NOSE
+      &NOSE
+        TIMECON 1000
+      &END NOSE
+    &END THERMOSTAT
+    &PRINT
+      &ENERGY
+        ADD_LAST NUMERIC
+        FILENAME =${project}.ener
+      &END ENERGY
+    &END PRINT
+  &END MD
+  &PRINT
+    &TRAJECTORY
+      LOG_PRINT_KEY T
+      FORMAT PDB
+      FILENAME =pos.pdb
+      ADD_LAST NUMERIC
+    &END TRAJECTORY
+    &VELOCITIES
+      LOG_PRINT_KEY T
+      FORMAT XYZ
+      FILENAME =vel.xyz
+      ADD_LAST NUMERIC
+    &END VELOCITIES
+    &RESTART
+      LOG_PRINT_KEY T
+      FILENAME =${project}.restart
+      BACKUP_COPIES 0
+      ADD_LAST NUMERIC
+    &END RESTART
+    &MIXED_ENERGIES
+      LOG_PRINT_KEY T
+      FILENAME =mix.ener
+      ADD_LAST NUMERIC
+    &END MIXED_ENERGIES
+    &RESTART_HISTORY OFF
+    &END RESTART_HISTORY
+  &END PRINT
+&END MOTION
